@@ -16,7 +16,7 @@ function getEffectiveUnifiedBase(cfg) {
   return isSameOriginUnified() ? "" : cfg.unifiedUrl;
 }
 
-async function probeJson(url, timeoutMs = 1500) {
+async function probeJson(url, timeoutMs = 5000) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
