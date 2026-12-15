@@ -1,7 +1,13 @@
 import React, { useState } from "react";
 import { FileText, Check, Download, Edit3, ShieldCheck, AlertTriangle } from "lucide-react";
 
-export default function HandoffPanel({ api, services, sessionId, patientAlias }) {
+export default function HandoffPanel({
+  api,
+  services,
+  sessionId,
+  patientAlias,
+  onAvatarGesture,
+}) {
   const [draft, setDraft] = useState(null);
   const [symptomsText, setSymptomsText] = useState("");
   const [functionalText, setFunctionalText] = useState("");
@@ -26,6 +32,7 @@ export default function HandoffPanel({ api, services, sessionId, patientAlias })
       setFunctionalText((res.functional_difficulties || []).join("\n"));
       setNotes(res.notes || "");
       setApproved(Boolean(res.patient_approved));
+      onAvatarGesture?.("serious_attentive", 2200);
     } catch (err) {
       setErrorMsg(err.message);
     } finally {
@@ -53,6 +60,9 @@ export default function HandoffPanel({ api, services, sessionId, patientAlias })
       });
       setDraft(updated);
       setApproved(Boolean(updated.patient_approved));
+      if (updated.patient_approved) {
+        onAvatarGesture?.("nodding", 1800);
+      }
     } catch (err) {
       setErrorMsg(err.message);
     } finally {
@@ -72,6 +82,7 @@ export default function HandoffPanel({ api, services, sessionId, patientAlias })
         patient_approved: approved,
       });
       setExported(res);
+      onAvatarGesture?.("task_completed", 2500);
     } catch (err) {
       setErrorMsg(err.message);
     } finally {
@@ -81,14 +92,14 @@ export default function HandoffPanel({ api, services, sessionId, patientAlias })
 
   if (!services?.healthcare?.available) {
     return (
-      <div className="rounded-2xl border border-amber-500/30 bg-[#0b1628]/90 p-6">
+      <div className="aura-glass rounded-3xl border border-amber-500/30 p-6">
         <div className="flex items-center gap-3 text-amber-200">
           <AlertTriangle className="h-5 w-5" />
           <h2 className="text-base font-semibold">Clinical Handoff Backend Offline (Port 8003)</h2>
         </div>
         <p className="mt-2 text-sm text-slate-300">
-          Start Tarun’s Healthcare Backend (`127.0.0.1:8003`) to preview, edit, approve, and
-          download your 1-page clinical handoff PDF.
+          Start Tarun’s Healthcare Backend (<code>127.0.0.1:8003</code>) to preview, edit,
+          approve, and download your 1-page clinical handoff PDF.
         </p>
       </div>
     );
@@ -96,15 +107,15 @@ export default function HandoffPanel({ api, services, sessionId, patientAlias })
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-teal-500/20 bg-[#0b1628]/85 p-5">
+      <div className="aura-glass flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-teal-500/20 p-5">
         <div>
           <h2 className="flex items-center gap-2 text-base font-semibold text-white">
             <FileText className="h-5 w-5 text-teal-300" />
             Patient-Approved One-Page Clinical Handoff
           </h2>
           <p className="mt-0.5 text-xs text-slate-400">
-            Preview your symptom history, sleep trends, and screening notes, correct anything you wish,
-            and approve before PDF generation. Protected by session isolation.
+            Preview your structured clinical summary, screening metrics, sleep trends, and functional
+            notes, correct anything you wish, and explicitly approve before generating PDF.
           </p>
         </div>
         <button
@@ -124,7 +135,7 @@ export default function HandoffPanel({ api, services, sessionId, patientAlias })
       ) : null}
 
       {draft ? (
-        <div className="space-y-4 rounded-2xl border border-slate-800 bg-[#0b1628]/85 p-5">
+        <div className="aura-glass space-y-4 rounded-3xl border border-slate-800 p-5">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3 text-xs">
             <span className="text-slate-300">
               Draft <span className="font-mono text-teal-300">{draft.draft_id}</span> • Status:{" "}
@@ -162,10 +173,20 @@ export default function HandoffPanel({ api, services, sessionId, patientAlias })
           </div>
 
           <div className="grid gap-4 md:grid-cols-2">
-            <div className="rounded-xl border border-slate-800 bg-slate-900/50 p-3 text-xs">
-              <div className="font-semibold text-teal-100">Sleep Trends Captured</div>
+            <div className="space-y-2 rounded-xl border border-slate-800 bg-slate-900/50 p-3 text-xs">
+              <div className="font-semibold text-teal-100">
+                Sleep Trends &amp; Screening Summary Captured
+              </div>
+              {draft.screening_results && Object.keys(draft.screening_results).length > 0 ? (
+                <div className="rounded-lg bg-slate-950/60 px-2.5 py-1.5 text-[11px] text-cyan-200">
+                  Screening:{" "}
+                  {Object.entries(draft.screening_results)
+                    .map(([k, v]) => `${k.toUpperCase()}: ${typeof v === "object" ? JSON.stringify(v) : v}`)
+                    .join(" • ")}
+                </div>
+              ) : null}
               {draft.sleep_trends?.length > 0 ? (
-                <ul className="mt-1.5 space-y-1 text-slate-300">
+                <ul className="space-y-1 text-slate-300">
                   {draft.sleep_trends.map((st, idx) => (
                     <li key={idx}>
                       {st.date}: {st.sleep_hours}h (quality {st.sleep_quality}/5) — {st.note}
@@ -173,13 +194,13 @@ export default function HandoffPanel({ api, services, sessionId, patientAlias })
                   ))}
                 </ul>
               ) : (
-                <p className="mt-1 text-slate-400">No sleep check-ins recorded yet.</p>
+                <p className="text-slate-400">No sleep check-ins recorded yet.</p>
               )}
             </div>
 
             <div>
               <label className="flex items-center gap-1.5 text-xs font-semibold text-teal-100">
-                <Edit3 className="h-3.5 w-3.5" /> Personal Preferences & Clinician Notes
+                <Edit3 className="h-3.5 w-3.5" /> Personal Preferences &amp; Clinician Notes
               </label>
               <textarea
                 rows={3}
@@ -207,8 +228,8 @@ export default function HandoffPanel({ api, services, sessionId, patientAlias })
                 onClick={() => handleSaveAndApprove(!approved)}
                 className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold transition ${
                   approved
-                    ? "bg-emerald-500/20 text-emerald-200 border border-emerald-400/50"
-                    : "bg-amber-500/20 text-amber-100 border border-amber-400/40"
+                    ? "border border-emerald-400/50 bg-emerald-500/20 text-emerald-200"
+                    : "border border-amber-400/40 bg-amber-500/20 text-amber-100"
                 }`}
               >
                 {approved ? <ShieldCheck className="h-4 w-4" /> : <Check className="h-4 w-4" />}

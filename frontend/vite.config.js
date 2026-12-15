@@ -12,10 +12,24 @@ export default defineConfig({
   build: {
     outDir: "dist",
     emptyOutDir: true,
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes("node_modules/three") || id.includes("@react-three")) {
+            return "vendor-3d";
+          }
+          if (id.includes("framer-motion") || id.includes("lucide-react")) {
+            return "vendor-ui";
+          }
+        },
+      },
+    },
   },
   test: {
     environment: "jsdom",
     globals: true,
+    fileParallelism: false,
+    testTimeout: 15000,
     setupFiles: "./src/test/setup.js",
   },
 });

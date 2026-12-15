@@ -1,6 +1,7 @@
 /**
  * Voice-first Web Speech API wrapper (SpeechRecognition + SpeechSynthesis) for
- * English, Hindi, Kannada, Telugu, and Tamil with anti-echo/self-recognition guards.
+ * English, Hindi, Kannada, Telugu, and Tamil with anti-echo/self-recognition
+ * guards and speech-boundary cadence hooks for approximate mouth synchronization.
  */
 
 import { SUPPORTED_LANGUAGES } from "../config/apiConfig";
@@ -12,13 +13,14 @@ export function getSpeechCapabilities() {
     return { recognitionSupported: false, synthesisSupported: false, voicesByLang: {} };
   }
   const RecognitionCtor = window.SpeechRecognition || window.webkitSpeechRecognition || null;
-  const synthesisSupported = "speechSynthesis" in window && typeof window.SpeechSynthesisUtterance === "function";
+  const synthesisSupported =
+    "speechSynthesis" in window && typeof window.SpeechSynthesisUtterance === "function";
   const voices = synthesisSupported ? window.speechSynthesis.getVoices() : [];
 
   const voicesByLang = {};
   for (const lang of SUPPORTED_LANGUAGES) {
-    const matching = voices.filter(
-      (v) => v.lang?.toLowerCase().startsWith(lang.code.toLowerCase())
+    const matching = voices.filter((v) =>
+      v.lang?.toLowerCase().startsWith(lang.code.toLowerCase())
     );
     voicesByLang[lang.code] = {
       ttsVoiceAvailable: matching.length > 0,
@@ -80,15 +82,22 @@ export function getLastSpokenSnapshot() {
   return { ...lastSpokenRecord };
 }
 
-export function startSpeechRecognition({ languageCode, onTranscript, onError, onEnd, continuous = false }) {
+export function startSpeechRecognition({
+  languageCode,
+  onTranscript,
+  onError,
+  onEnd,
+  continuous = false,
+}) {
   if (typeof window === "undefined") return null;
   const RecognitionCtor = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!RecognitionCtor) {
-    onError?.("Speech recognition is not supported in this browser. Text input fallback remains ready.");
+    onError?.("Speech recognition is not supported in this browser. Text input remains ready.");
     return null;
   }
 
-  const langMeta = SUPPORTED_LANGUAGES.find((l) => l.code === languageCode) || SUPPORTED_LANGUAGES[0];
+  const langMeta =
+    SUPPORTED_LANGUAGES.find((l) => l.code === languageCode) || SUPPORTED_LANGUAGES[0];
   const recognition = new RecognitionCtor();
   recognition.lang = langMeta.speechLocale;
   recognition.interimResults = true;
@@ -119,7 +128,7 @@ export function startSpeechRecognition({ languageCode, onTranscript, onError, on
         ? "Microphone permission was denied. Allow mic access for voice mode or type below anytime."
         : code === "no-speech"
           ? "No speech detected yet — listening can resume anytime, or type below."
-          : `Voice input notice (${code}). Text input fallback remains ready.`;
+          : `Voice input notice (${code}). Text input remains ready.`;
     onError?.(friendly, code);
   };
 
@@ -149,13 +158,14 @@ export function stopSpeechRecognition(recognition, { abort = true } = {}) {
   }
 }
 
-export function speakText(text, languageCode = "en", { onStart, onEnd } = {}) {
+export function speakText(text, languageCode = "en", { onStart, onEnd, onBoundary } = {}) {
   if (typeof window === "undefined" || !("speechSynthesis" in window) || !text?.trim()) {
     lastSpokenRecord = { ...lastSpokenRecord, isSpeaking: false, endedAt: Date.now() };
     onEnd?.();
     return false;
   }
-  const langMeta = SUPPORTED_LANGUAGES.find((l) => l.code === languageCode) || SUPPORTED_LANGUAGES[0];
+  const langMeta =
+    SUPPORTED_LANGUAGES.find((l) => l.code === languageCode) || SUPPORTED_LANGUAGES[0];
   window.speechSynthesis.cancel();
 
   const utterance = new window.SpeechSynthesisUtterance(text);
@@ -184,10 +194,12 @@ export function speakText(text, languageCode = "en", { onStart, onEnd } = {}) {
     lastSpokenRecord = { text, endedAt: 0, isSpeaking: true };
     onStart?.();
   };
+  utterance.onboundary = (event) => {
+    onBoundary?.(event);
+  };
   utterance.onend = markFinished;
   utterance.onerror = markFinished;
 
-  // Ensure callers receive onStart cleanly and recover if browser SpeechSynthesis hangs silently.
   try {
     onStart?.();
     window.speechSynthesis.speak(utterance);

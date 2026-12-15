@@ -3,67 +3,83 @@
 @layer base {
   :root {
     color-scheme: dark;
+    --aura-bg-sanctuary: #060d18;
+    --aura-surface-glass: rgba(11, 22, 40, 0.78);
+    --aura-border-soft: rgba(45, 212, 191, 0.22);
+    --aura-accent-teal: #2dd4bf;
+    --aura-accent-lavender: #c4b5fd;
+    --aura-care-ivory: #faf8f4;
+    --aura-care-sage: #e7efe9;
+    --aura-care-emerald: #0f766e;
   }
 
   body {
     font-family: "Inter", "Plus Jakarta Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-    background-color: #060d18;
-    color: #e2e8f0;
+    background-color: var(--aura-bg-sanctuary);
+    color: #f1f5f9;
+    overflow-x: hidden;
   }
 }
 
-@keyframes aura-breathe {
+.aura-glass {
+  background: linear-gradient(160deg, rgba(13, 25, 46, 0.86) 0%, rgba(8, 16, 31, 0.78) 100%);
+  backdrop-filter: blur(18px);
+  box-shadow: 0 20px 50px -24px rgba(2, 8, 23, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.aura-night-dim {
+  filter: saturate(0.86) brightness(0.92);
+}
+
+/* Scoped Care Lounge warm sanctuary styling */
+.aura-care-lounge {
+  color-scheme: light;
+  background: linear-gradient(180deg, #faf8f4 0%, #f1f5ef 100%);
+  color: #1e293b;
+}
+
+.aura-care-card {
+  background: rgba(255, 255, 255, 0.94);
+  border: 1px solid rgba(15, 118, 110, 0.14);
+  box-shadow: 0 10px 30px -16px rgba(15, 45, 38, 0.14);
+}
+
+/* Keyframes for lightweight CSS / 2D fallback breathing */
+@keyframes aura-breathe-gentle {
   0%, 100% {
     transform: scale(1);
-    box-shadow: 0 0 36px rgba(45, 212, 191, 0.22), inset 0 0 28px rgba(45, 212, 191, 0.18);
+    opacity: 0.78;
   }
   50% {
-    transform: scale(1.055);
-    box-shadow: 0 0 58px rgba(45, 212, 191, 0.38), inset 0 0 38px rgba(94, 234, 212, 0.26);
+    transform: scale(1.06);
+    opacity: 1;
   }
 }
 
-@keyframes aura-listen {
-  0%, 100% {
-    transform: scale(1.02);
-    box-shadow: 0 0 42px rgba(56, 189, 248, 0.35), 0 0 80px rgba(45, 212, 191, 0.2);
-  }
-  50% {
-    transform: scale(1.1);
-    box-shadow: 0 0 68px rgba(56, 189, 248, 0.55), 0 0 110px rgba(45, 212, 191, 0.32);
-  }
+.aura-breathe-gentle {
+  animation: aura-breathe-gentle 5.2s ease-in-out infinite;
 }
 
-@keyframes aura-speak {
-  0%, 100% {
-    transform: scale(1.01);
-    box-shadow: 0 0 40px rgba(45, 212, 191, 0.32);
-  }
-  50% {
-    transform: scale(1.08);
-    box-shadow: 0 0 72px rgba(94, 234, 212, 0.5);
+/* Respect both OS reduced motion and in-app reduced-motion toggle */
+@media (prefers-reduced-motion: reduce) {
+  .aura-breathe-gentle {
+    animation: none !important;
   }
 }
 
-.orb-idle {
-  animation: aura-breathe 5.4s ease-in-out infinite;
+.aura-reduced-motion * {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
 }
 
-.orb-listening {
-  animation: aura-listen 1.6s ease-in-out infinite;
-}
-
-.orb-speaking {
-  animation: aura-speak 1.2s ease-in-out infinite;
-}
-
-/* Subtle custom scrollbar matching dark navy + soft teal palette */
+/* Custom thin scrollbars */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: rgba(15, 23, 42, 0.45);
+  background: rgba(15, 23, 42, 0.4);
 }
 ::-webkit-scrollbar-thumb {
   background: rgba(45, 212, 191, 0.28);
